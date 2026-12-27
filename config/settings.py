@@ -44,6 +44,19 @@ DATABASES = {
     }
 }
 
+CACHES = {
+    # Planned trips: on disk, so they survive a restart and workers share them.
+    "default": {
+        "BACKEND": "django.core.cache.backends.filebased.FileBasedCache",
+        "LOCATION": BASE_DIR / ".cache" / "django",
+    },
+    # OSRM routes: up to 0.8 MB each, which takes 25 to 60 ms to write to disk.
+    "routes": {
+        "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+        "OPTIONS": {"MAX_ENTRIES": 50},
+    },
+}
+
 USE_TZ = True
 STATIC_URL = "static/"
 

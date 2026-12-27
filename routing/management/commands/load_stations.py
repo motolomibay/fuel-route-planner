@@ -4,6 +4,7 @@ from collections import Counter, defaultdict
 from statistics import median
 
 from django.conf import settings
+from django.core.cache import cache
 from django.core.management.base import BaseCommand
 from django.db import transaction
 
@@ -138,6 +139,7 @@ class Command(BaseCommand):
         if geocode:
             self.rebuild()
         count = save_stations(settings.DATA_DIR / "stations.csv")
+        cache.clear()  # planned trips hold the old prices
         self.stdout.write(self.style.SUCCESS(f"Loaded {count} stations"))
 
     def rebuild(self):

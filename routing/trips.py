@@ -1,6 +1,6 @@
 """Plan a trip: route, nearby stations, cheapest fuel stops."""
 
-from django.core.cache import cache
+from django.core.cache import cache, caches
 
 from .errors import BadLocation, Unroutable
 from .osrm import fetch_route
@@ -36,11 +36,11 @@ def get_trip(start, finish, timer):
 
     external_calls = 0
     with timer("osrm"):
-        route = cache.get(f"osrm:{key}")
+        route = caches["routes"].get(key)
         if route is None:
             route = fetch_route(start, finish)
             external_calls = 1
-            cache.set(f"osrm:{key}", route, ROUTE_TTL)
+            caches["routes"].set(key, route, ROUTE_TTL)
     trip = _build_trip(route, timer)
     cache.set(f"trip:{key}", trip, TRIP_TTL)
     return trip, False, external_calls

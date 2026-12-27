@@ -40,8 +40,8 @@ on a map.
    would be a gap longer than one tank.
 4. `planner.py` picks the stops with the lowest cost.
 
-Trips are cached for an hour and OSRM routes for a day. The cache and the station list
-live in the server process, so restart it after reloading stations.
+Trips are cached on disk for an hour, OSRM routes in memory for a day. The station list
+is also held in memory, so restart the server after reloading stations.
 
 ## Planner
 

@@ -11,6 +11,7 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
 import time
 from collections import defaultdict
 from pathlib import Path
@@ -25,6 +26,7 @@ TRIPS = [
     ("Seattle, WA", "Miami, FL"),
     ("Denver, CO", "Dallas, TX"),
 ]
+CACHE_DIR = tempfile.TemporaryDirectory()  # deleted on exit
 STAGES = ["geocode", "osrm", "corridor", "planner", "serialise", "total"]
 
 
@@ -35,8 +37,7 @@ def start_app():
     began = time.perf_counter()
     from django.conf import settings
 
-    locmem = "django.core.cache.backends.locmem.LocMemCache"
-    settings.CACHES = {"default": {"BACKEND": locmem}}
+    settings.CACHES["default"]["LOCATION"] = CACHE_DIR.name
     import config.wsgi  # noqa: F401
 
     return (time.perf_counter() - began) * 1000
@@ -75,7 +76,7 @@ def report(name, timings):
 
 
 def main(rounds):
-    from django.core.cache import cache
+    from django.core.cache import caches
 
     results, boots, sizes = defaultdict(list), [], []
     for trip in TRIPS:
@@ -87,7 +88,8 @@ def main(rounds):
     ask(TRIPS[0])
     for _ in range(rounds):
         for trip in TRIPS:
-            cache.clear()
+            for cache in caches.all():
+                cache.clear()
             time.sleep(1)
             timing, size = ask(trip)
             results["warm"].append(timing)
