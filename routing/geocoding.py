@@ -30,6 +30,14 @@ def normalize(city):
     return "".join(ABBREVIATIONS.get(w, w) for w in words)
 
 
+def download(url, path):
+    if not path.exists():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        response = requests.get(url, timeout=300)
+        response.raise_for_status()
+        path.write_bytes(response.content)
+
+
 class CityTable:
     def __init__(self, rows):
         """rows: (city, state, population, lat, lon)"""
@@ -39,12 +47,8 @@ class CityTable:
 
     @classmethod
     def from_geonames(cls, zip_path):
-        if not zip_path.exists():
-            zip_path.parent.mkdir(parents=True, exist_ok=True)
-            response = requests.get(GEONAMES_URL, timeout=300)
-            response.raise_for_status()
-            zip_path.write_bytes(response.content)
-        return cls(_geonames_rows(zip_path))
+        download(GEONAMES_URL, zip_path)
+        return cls(geonames_places(zip_path))
 
     def candidates(self, city, state):
         """Return ([(population, lat, lon), ...], method) for places with this name.
@@ -70,7 +74,7 @@ def is_ambiguous(places):
     return any(distance(places[0][1:], p[1:]) > SAME_PLACE_DEGREES for p in places)
 
 
-def _geonames_rows(zip_path):
+def geonames_places(zip_path):
     with zipfile.ZipFile(zip_path) as archive, archive.open("US.txt") as raw:
         for line in io.TextIOWrapper(raw, encoding="utf-8"):
             f = line.split("\t")
