@@ -10,6 +10,9 @@ from routing.locations import resolve
         ("Chicago, IL", "Chicago, IL", 41.85, -87.65),
         ("  new york   ny ", "New York, NY", 40.75, -73.98),
         ("St Louis,mo", "St. Louis, MO", 38.63, -90.20),
+        ("Chicago, IL, USA", "Chicago, IL", 41.85, -87.65),
+        ("new york new york", "New York, NY", 40.75, -73.98),
+        ("Charleston, West Virginia", "Charleston, WV", 38.35, -81.63),
         ("60601", "60601", 41.89, -87.62),
         ("42.3314, -83.0458", "42.3314,-83.0458", 42.33, -83.05),  # Detroit riverfront
         ("25.76,-80.19", "25.76,-80.19", 25.76, -80.19),  # Miami waterfront

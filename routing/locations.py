@@ -17,6 +17,22 @@ from .geocoding import normalize
 COAST_TOLERANCE_MILES = 0.6
 MILES_PER_DEGREE = 69.17
 
+STATE_CODES = {
+    "alabama": "AL", "alaska": "AK", "arizona": "AZ", "arkansas": "AR", "california": "CA",
+    "colorado": "CO", "connecticut": "CT", "delaware": "DE", "district of columbia": "DC",
+    "florida": "FL", "georgia": "GA", "hawaii": "HI", "idaho": "ID", "illinois": "IL",
+    "indiana": "IN", "iowa": "IA", "kansas": "KS", "kentucky": "KY", "louisiana": "LA",
+    "maine": "ME", "maryland": "MD", "massachusetts": "MA", "michigan": "MI", "minnesota": "MN",
+    "mississippi": "MS", "missouri": "MO", "montana": "MT", "nebraska": "NE", "nevada": "NV",
+    "new hampshire": "NH", "new jersey": "NJ", "new mexico": "NM", "new york": "NY",
+    "north carolina": "NC", "north dakota": "ND", "ohio": "OH", "oklahoma": "OK", "oregon": "OR",
+    "pennsylvania": "PA", "rhode island": "RI", "south carolina": "SC", "south dakota": "SD",
+    "tennessee": "TN", "texas": "TX", "utah": "UT", "vermont": "VT", "virginia": "VA",
+    "washington": "WA", "west virginia": "WV", "wisconsin": "WI", "wyoming": "WY",
+}  # fmt: skip
+CITY_STATE = re.compile(rf"(.+?)(?: ?, ?| )([a-z]{{2}}|{'|'.join(STATE_CODES)})", re.IGNORECASE)
+COUNTRY = re.compile(r"[ ,]+(usa|us|united states)$", re.IGNORECASE)
+
 
 @dataclass(frozen=True)
 class Location:
@@ -32,30 +48,25 @@ def _places():
 
 
 @lru_cache(maxsize=1)
-def _states():
-    return {key.split(",")[1] for key in _places() if "," in key}
-
-
-@lru_cache(maxsize=1)
 def _outline():
     with gzip.open(settings.DATA_DIR / "us_outline.json.gz") as f:
         return [np.array(ring) for ring in json.load(f)]
 
 
 def load():
-    _states()
+    _places()
     _outline()
 
 
 def resolve(text):
-    text = " ".join(text.split())
+    text = COUNTRY.sub("", " ".join(text.split()))
     if match := re.fullmatch(r"(-?\d+(?:\.\d+)?) ?, ?(-?\d+(?:\.\d+)?)", text):
         return _from_coordinates(float(match[1]), float(match[2]))
     if match := re.fullmatch(r"(\d{5})(?:-\d{4})?", text):
         key = match[1]
-    elif match := re.fullmatch(r"(.+?)(?: ?, ?| )([A-Za-z]{2})", text):
-        state = match[2].upper()
-        if "," in text and state not in _states():
+    elif match := CITY_STATE.fullmatch(text):
+        state = STATE_CODES.get(match[2].lower(), match[2].upper())
+        if "," in text and state not in STATE_CODES.values():
             raise Unroutable(f"'{text}' is outside the USA: '{state}' is not a US state.")
         key = f"{normalize(match[1])},{state}"
     else:
