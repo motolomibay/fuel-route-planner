@@ -54,6 +54,11 @@ def test_get_works_like_post(client, osrm, two_stations):
     assert client.get("/api/route/", CHICAGO_MIAMI).status_code == 200
 
 
+def test_post_without_trailing_slash(client, osrm, two_stations):
+    response = client.post("/api/route", CHICAGO_MIAMI, content_type="application/json")
+    assert response.status_code == 200
+
+
 @pytest.mark.parametrize(
     "params, status",
     [
