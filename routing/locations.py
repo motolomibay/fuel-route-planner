@@ -42,6 +42,11 @@ def _outline():
         return [np.array(ring) for ring in json.load(f)]
 
 
+def load():
+    _states()
+    _outline()
+
+
 def resolve(text):
     text = " ".join(text.split())
     if match := re.fullmatch(r"(-?\d+(?:\.\d+)?) ?, ?(-?\d+(?:\.\d+)?)", text):
