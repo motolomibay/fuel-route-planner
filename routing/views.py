@@ -21,8 +21,11 @@ class Timer:
     @contextmanager
     def __call__(self, stage):
         began = time.perf_counter()
-        yield
-        self.stages[stage] = self._ms_since(began)
+        try:
+            yield
+        finally:  # a stage can run more than once, or fail
+            elapsed = self._ms_since(began)
+            self.stages[stage] = round(self.stages.get(stage, 0) + elapsed, 1)
 
     def result(self):
         return {**self.stages, "total": self._ms_since(self.started)}

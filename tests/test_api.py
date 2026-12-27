@@ -45,7 +45,9 @@ def test_plans_a_trip(client, osrm, two_stations):
     assert kinds == ["LineString", "Point", "Point"]
     assert client.get(trip["map_url"]).status_code == 200
     assert trip["meta"]["external_calls"] == osrm.call_count == 1
-    assert trip["meta"]["timing_ms"].keys() == {"geocode", "osrm", "plan", "total"}
+    assert trip["meta"]["timing_ms"].keys() == {
+        "geocode", "osrm", "corridor", "planner", "total",
+    }  # fmt: skip
 
 
 def test_get_works_like_post(client, osrm, two_stations):

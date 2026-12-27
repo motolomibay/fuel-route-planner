@@ -47,8 +47,7 @@ def get_trip(start, finish, timer):
 
 
 def _build_trip(route, timer):
-    with timer("plan"):
-        plan, nearby, search_miles = _cheapest_plan(route)
+    plan, nearby, search_miles = _cheapest_plan(route, timer)
     stops = [_stop(stop, *nearby[stop.station.id]) for stop in plan.stops]
     return {
         "distance_miles": round(float(route.miles[-1]), 1),
@@ -61,13 +60,16 @@ def _build_trip(route, timer):
     }
 
 
-def _cheapest_plan(route):
+def _cheapest_plan(route, timer):
     for search_miles in SEARCH_MILES:
-        found = stations_near(route, search_miles)
+        with timer("corridor"):
+            found = stations_near(route, search_miles)
         nearby = {s["id"]: (s, off_route) for s, _, off_route in found}
         candidates = [Station(mile, float(s["price"]), s["id"]) for s, mile, _ in found]
         try:
-            return plan_fuel(float(route.miles[-1]), candidates), nearby, search_miles
+            with timer("planner"):
+                plan = plan_fuel(float(route.miles[-1]), candidates)
+            return plan, nearby, search_miles
         except RouteGapError as error:
             gap = error
     raise Unroutable(f"{gap} Searched up to {search_miles} miles from the route.")
