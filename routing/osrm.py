@@ -22,10 +22,7 @@ class Route:
 
 
 def fetch_route(start, finish):
-    url = (
-        f"{settings.OSRM_URL}/route/v1/driving/"
-        f"{start.lon},{start.lat};{finish.lon},{finish.lat}"
-    )
+    url = f"{settings.OSRM_URL}/route/v1/driving/{start.lon},{start.lat};{finish.lon},{finish.lat}"
     params = {"overview": "full", "geometries": "geojson", "annotations": "distance"}
     try:
         response = session.get(url, params=params, timeout=TIMEOUT_SECONDS)

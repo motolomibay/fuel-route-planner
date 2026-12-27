@@ -9,7 +9,9 @@ from routing.stations import load_stations
 def fresh_caches(settings):
     locmem = "django.core.cache.backends.locmem.LocMemCache"
     # Leave the real cache on disk alone.
-    settings.CACHES = {name: {"BACKEND": locmem, "LOCATION": name} for name in ("default", "routes")}
+    settings.CACHES = {
+        name: {"BACKEND": locmem, "LOCATION": name} for name in ("default", "routes")
+    }
     for cache in caches.all():
         cache.clear()
     load_stations.cache_clear()

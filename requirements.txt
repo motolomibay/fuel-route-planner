@@ -5,4 +5,5 @@ pytest-django==4.14.0
 pytest==9.2.0
 python-dotenv==1.2.5
 requests==2.34.2
+ruff==0.17.8
 scipy==1.18.1
