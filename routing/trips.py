@@ -1,5 +1,7 @@
 """Plan a trip: route, nearby stations, cheapest fuel stops."""
 
+from django.core.cache import cache
+
 from .errors import BadLocation, Unroutable
 from .osrm import fetch_route
 from .planner import MPG, TANK_GALLONS, RouteGapError, Station, plan_fuel
@@ -7,6 +9,8 @@ from .stations import stations_near
 
 SEARCH_MILES = (10, 25, 50)  # widen only if the route cannot be driven otherwise
 MAX_GEOMETRY_POINTS = 5000
+TRIP_TTL = 60 * 60  # short, since fuel prices change
+ROUTE_TTL = 24 * 60 * 60  # roads do not, and this saves the external call
 
 ASSUMPTIONS = [
     f"{TANK_GALLONS} gallon tank, {MPG} mpg, full tank at the start. "
@@ -19,11 +23,30 @@ ASSUMPTIONS = [
 ]
 
 
-def build_trip(start, finish, timer):
+def get_trip(start, finish, timer):
+    """Return (trip, cached, external_calls).
+
+    Keys use coordinates, so "Chicago, IL" and "chicago il" share an entry.
+    """
     if (start.lat, start.lon) == (finish.lat, finish.lon):
         raise BadLocation("Start and finish are the same place.")
+    key = f"{start.lat:.5f},{start.lon:.5f};{finish.lat:.5f},{finish.lon:.5f}"
+    if trip := cache.get(f"trip:{key}"):
+        return trip, True, 0
+
+    external_calls = 0
     with timer("osrm"):
-        route = fetch_route(start, finish)
+        route = cache.get(f"osrm:{key}")
+        if route is None:
+            route = fetch_route(start, finish)
+            external_calls = 1
+            cache.set(f"osrm:{key}", route, ROUTE_TTL)
+    trip = _build_trip(route, timer)
+    cache.set(f"trip:{key}", trip, TRIP_TTL)
+    return trip, False, external_calls
+
+
+def _build_trip(route, timer):
     with timer("plan"):
         plan, nearby, search_miles = _cheapest_plan(route)
     stops = [_stop(stop, *nearby[stop.station.id]) for stop in plan.stops]

@@ -2,6 +2,7 @@ from unittest.mock import Mock, patch
 
 import pytest
 import requests
+from django.core.cache import cache
 
 pytestmark = pytest.mark.django_db
 
@@ -83,3 +84,20 @@ def test_osrm_failure_is_a_502(client, osrm):
     response = client.get("/api/route/", CHICAGO_MIAMI)
     assert response.status_code == 502
     assert "routing service" in response.json()["detail"]
+
+
+def test_repeat_is_served_from_cache(client, osrm, two_stations):
+    first = client.get("/api/route/", CHICAGO_MIAMI).json()
+    again = client.get("/api/route/", {"start": "chicago il", "finish": "Miami FL"}).json()
+    assert (first["cached"], again["cached"]) == (False, True)
+    assert again["meta"]["external_calls"] == 0
+    assert again["stops"] == first["stops"]
+    assert osrm.call_count == 1
+
+
+def test_expired_trip_reuses_the_osrm_route(client, osrm, two_stations):
+    client.get("/api/route/", CHICAGO_MIAMI)
+    cache.delete("trip:41.85003,-87.65005;25.77427,-80.19366")
+    trip = client.get("/api/route/", CHICAGO_MIAMI).json()
+    assert (trip["cached"], trip["meta"]["external_calls"]) == (False, 0)
+    assert osrm.call_count == 1

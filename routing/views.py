@@ -6,7 +6,7 @@ from rest_framework.views import APIView
 
 from .locations import resolve
 from .serializers import RouteRequestSerializer
-from .trips import build_trip
+from .trips import get_trip
 
 
 class Timer:
@@ -44,12 +44,13 @@ class RouteView(APIView):
         with timer("geocode"):
             start = resolve(serializer.validated_data["start"])
             finish = resolve(serializer.validated_data["finish"])
-        trip = build_trip(start, finish, timer)
+        trip, cached, external_calls = get_trip(start, finish, timer)
         return Response(
             {
                 "start": start.label,
                 "finish": finish.label,
                 **trip,
-                "meta": {"external_calls": 1, "timing_ms": timer.result()},
+                "cached": cached,
+                "meta": {"external_calls": external_calls, "timing_ms": timer.result()},
             }
         )
