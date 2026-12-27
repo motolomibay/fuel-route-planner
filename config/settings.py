@@ -46,6 +46,9 @@ DATABASES = {
 USE_TZ = True
 STATIC_URL = "static/"
 
+# OpenStreetMap refuses map tiles to pages that send no Referer.
+SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
+
 # Public, stateless API: no users or sessions.
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [],

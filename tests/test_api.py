@@ -43,6 +43,7 @@ def test_plans_a_trip(client, osrm, two_stations):
     assert trip["total_trip_cost"] == pytest.approx(110, abs=0.5)  # plus 50 gal at $1
     kinds = [f["geometry"]["type"] for f in trip["geojson"]["features"]]
     assert kinds == ["LineString", "Point", "Point"]
+    assert client.get(trip["map_url"]).status_code == 200
     assert trip["meta"]["external_calls"] == osrm.call_count == 1
     assert trip["meta"]["timing_ms"].keys() == {"geocode", "osrm", "plan", "total"}
 
