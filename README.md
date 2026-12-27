@@ -43,6 +43,27 @@ on a map.
 Trips are cached on disk for an hour, OSRM routes in memory for a day. The station list
 is also held in memory, so restart the server after reloading stations.
 
+## Performance
+
+Median (p95) in milliseconds over five trips of 300 to 3,300 miles, measured with
+`python scripts/bench.py 6`.
+
+| Request | geocode | OSRM | station search | planner | render + gzip | total |
+| --- | --- | --- | --- | --- | --- | --- |
+| First after a start | 0.6 | 233 | 5 | 0.5 | 18 | 264 (400) |
+| New trip | 0.1 | 145 | 5 | 0.4 | 17 | 179 (354) |
+| Cached trip | 0.1 | - | - | - | 16 | 19 (36) |
+
+OSRM is about 80% of a new trip and varies with its load, so a slow response there is a
+slow response here. What made a difference:
+
+- Loading data at server start: first request from 1,556 to 268 ms.
+- Reusing the OSRM connection: 203 to 111 ms per call.
+- Gzip: responses from 105 to 36 KB, for 9 ms of CPU.
+
+Tried and dropped: simplifying the route line (up to 300 ms on the longest trip, for little
+gain after gzip) and caching OSRM routes on disk (25 to 60 ms per new trip).
+
 ## Planner
 
 Assumes a 50 gallon tank, 10 mpg and a full tank at the start.
