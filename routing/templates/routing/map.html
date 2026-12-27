@@ -12,6 +12,10 @@
     body { margin: 0; display: flex; flex-direction: column; height: 100vh; font: 15px sans-serif; }
     #summary { margin: 0; padding: 10px 14px; }
     #map { flex: 1; }
+    .pin {
+      box-sizing: border-box; border: 2px solid white; border-radius: 50%; background: #c0392b;
+      color: white; font: bold 11px/18px sans-serif; text-align: center; box-shadow: 0 1px 3px #0008;
+    }
   </style>
 </head>
 <body>
@@ -43,7 +47,8 @@
         popup.innerText =
           `${i + 1}. ${stop.name}\n${stop.city}, ${stop.state} (mile ${stop.mile})\n` +
           `${stop.gallons} gal at $${stop.price_per_gallon} = $${stop.cost.toFixed(2)}`;
-        L.marker([stop.lat, stop.lon]).addTo(map).bindPopup(popup);
+        const icon = L.divIcon({ className: "pin", iconSize: [22, 22], html: String(i + 1) });
+        L.marker([stop.lat, stop.lon], { icon }).addTo(map).bindPopup(popup);
       });
     }
     draw().catch(() => { summary.textContent = "Could not load the trip."; });
