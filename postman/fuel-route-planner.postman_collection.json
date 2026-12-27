@@ -1,0 +1,343 @@
+{
+  "info": {
+    "name": "Fuel route planner",
+    "description": "Start the server, then run the folder from top to bottom.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8000"
+    }
+  ],
+  "item": [
+    {
+      "name": "Short trip, no stops",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/route/?start=Chicago, IL&finish=St. Louis, MO",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "route",
+            ""
+          ],
+          "query": [
+            {
+              "key": "start",
+              "value": "Chicago, IL"
+            },
+            {
+              "key": "finish",
+              "value": "St. Louis, MO"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+              "const trip = pm.response.json();",
+              "pm.test(\"no stops under 500 miles\", () => { pm.expect(trip.stops).to.be.empty; });",
+              "pm.test(\"at most one external call\", () => { pm.expect(trip.meta.external_calls).to.be.at.most(1); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "New York to Los Angeles",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/route/?start=New York, NY&finish=Los Angeles, CA",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "route",
+            ""
+          ],
+          "query": [
+            {
+              "key": "start",
+              "value": "New York, NY"
+            },
+            {
+              "key": "finish",
+              "value": "Los Angeles, CA"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+              "const trip = pm.response.json();",
+              "pm.test(\"stop costs add up to cost_at_stops\", () => { pm.expect(trip.stops.reduce((sum, s) => sum + s.cost, 0)).to.be.closeTo(trip.cost_at_stops, 0.005); });",
+              "pm.test(\"at most one external call\", () => { pm.expect(trip.meta.external_calls).to.be.at.most(1); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Chicago to Miami (POST)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/route/",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "route",
+            ""
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"start\": \"Chicago, IL\",\n  \"finish\": \"Miami, FL\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+              "const trip = pm.response.json();",
+              "pm.test(\"stop costs add up to cost_at_stops\", () => { pm.expect(trip.stops.reduce((sum, s) => sum + s.cost, 0)).to.be.closeTo(trip.cost_at_stops, 0.005); });",
+              "pm.test(\"at most one external call\", () => { pm.expect(trip.meta.external_calls).to.be.at.most(1); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Chicago to Miami again, from cache",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/route/?start=Chicago, IL&finish=Miami, FL",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "route",
+            ""
+          ],
+          "query": [
+            {
+              "key": "start",
+              "value": "Chicago, IL"
+            },
+            {
+              "key": "finish",
+              "value": "Miami, FL"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+              "const trip = pm.response.json();",
+              "pm.test(\"cached, no external call\", () => { pm.expect(trip.cached).to.be.true; pm.expect(trip.meta.external_calls).to.equal(0); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "ZIP codes",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/route/?start=60601&finish=77002",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "route",
+            ""
+          ],
+          "query": [
+            {
+              "key": "start",
+              "value": "60601"
+            },
+            {
+              "key": "finish",
+              "value": "77002"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+              "const trip = pm.response.json();",
+              "pm.test(\"stop costs add up to cost_at_stops\", () => { pm.expect(trip.stops.reduce((sum, s) => sum + s.cost, 0)).to.be.closeTo(trip.cost_at_stops, 0.005); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Coordinates",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/route/?start=40.7143,-74.006&finish=39.7392,-104.9903",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "route",
+            ""
+          ],
+          "query": [
+            {
+              "key": "start",
+              "value": "40.7143,-74.006"
+            },
+            {
+              "key": "finish",
+              "value": "39.7392,-104.9903"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+              "const trip = pm.response.json();",
+              "pm.test(\"stop costs add up to cost_at_stops\", () => { pm.expect(trip.stops.reduce((sum, s) => sum + s.cost, 0)).to.be.closeTo(trip.cost_at_stops, 0.005); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Unknown place, 400",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/route/?start=Nowhereville, TX&finish=Miami, FL",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "route",
+            ""
+          ],
+          "query": [
+            {
+              "key": "start",
+              "value": "Nowhereville, TX"
+            },
+            {
+              "key": "finish",
+              "value": "Miami, FL"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 400\", () => pm.response.to.have.status(400));",
+              "pm.test(\"says Unknown place\", () => { pm.expect(pm.response.json().detail).to.include(\"Unknown place\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Canada, 422",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/route/?start=Toronto, ON&finish=Miami, FL",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "route",
+            ""
+          ],
+          "query": [
+            {
+              "key": "start",
+              "value": "Toronto, ON"
+            },
+            {
+              "key": "finish",
+              "value": "Miami, FL"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 422\", () => pm.response.to.have.status(422));",
+              "pm.test(\"says outside the USA\", () => { pm.expect(pm.response.json().detail).to.include(\"outside the USA\"); });"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
