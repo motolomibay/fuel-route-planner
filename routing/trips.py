@@ -54,7 +54,7 @@ def _build_trip(route, timer):
         "distance_miles": round(float(route.miles[-1]), 1),
         "duration_hours": round(route.hours, 2),
         "stops": stops,
-        "cost_at_stops": round(plan.cost_at_stops, 2),
+        "cost_at_stops": round(sum(stop["cost"] for stop in stops), 2),
         "total_trip_cost": None if plan.total_trip_cost is None else round(plan.total_trip_cost, 2),
         "geojson": _geojson(route, stops),
         "assumptions": [f"Stations within {search_miles} miles of the route.", *ASSUMPTIONS],
