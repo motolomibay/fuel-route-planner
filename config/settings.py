@@ -63,6 +63,9 @@ STATIC_URL = "static/"
 # OpenStreetMap refuses map tiles to pages that send no Referer.
 SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
 
+# Dollars a fuel stop must save to be worth making. Used to choose stops, never billed.
+FUEL_STOP_COST = float(os.environ.get("FUEL_STOP_COST", "5"))
+
 # Public, stateless API: no users or sessions.
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [],

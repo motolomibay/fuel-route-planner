@@ -34,51 +34,93 @@ class Plan:
     total_trip_cost: float | None
 
 
-def plan_fuel(distance, stations):
-    """Minimise what is paid at the pump, starting with a full tank.
+def plan_fuel(distance, stations, stop_cost=0.0):
+    """Minimise fuel cost plus stop_cost per stop, starting with a full tank.
 
-    At each station: if a cheaper one is within range, buy just enough to
-    reach it. Otherwise fill up and drive to the cheapest one in range. The
-    finish counts as a free station, so we never arrive with paid-for fuel.
+    stop_cost only steers the choice, so that a tiny top-up has to be worth the
+    time it takes. It is not part of the reported costs.
     """
-    route = sorted((s for s in stations if 0 <= s.mile <= distance), key=lambda s: s.mile)
-    points = [*route, Station(distance, float("-inf"))]
-    _check_gaps(points)
-
-    stops = []
-    fuel = RANGE_MILES  # in miles, to keep the arithmetic simple
-    here, i = Station(0, 0), -1  # the start: full tank, nothing to buy
-    while i < len(route):
-        ahead = []
-        for j in range(i + 1, len(points)):
-            if points[j].mile - here.mile > RANGE_MILES:
-                break
-            ahead.append(j)
-        cheaper = next((j for j in ahead if points[j].price < here.price), None)
-        if cheaper is not None:
-            target = cheaper
-            buy = max(0, points[target].mile - here.mile - fuel)
-        else:
-            # On a price tie take the farther station: fewer stops, same cost.
-            target = min(ahead, key=lambda j: (points[j].price, -j))
-            buy = RANGE_MILES - fuel
-        if buy > 0:
-            stops.append(Stop(here, buy / MPG, buy / MPG * here.price))
-        fuel += buy - (points[target].mile - here.mile)
-        here, i = points[target], target
+    stations = sorted((s for s in stations if 0 <= s.mile <= distance), key=lambda s: s.mile)
+    _check_gaps([s.mile for s in stations] + [distance])
+    stops = [] if distance <= RANGE_MILES else _choose_stops(distance, stations, stop_cost)
 
     cost_at_stops = sum(s.cost for s in stops)
     from_start_tank = distance / MPG - sum(s.gallons for s in stops)
-    total = cost_at_stops + from_start_tank * route[0].price if route else None
+    total = cost_at_stops + from_start_tank * stations[0].price if stations else None
     return Plan(stops, cost_at_stops, total)
 
 
-def _check_gaps(points):
+def _choose_stops(distance, stations, stop_cost):
+    """Dynamic programming over two states per station.
+
+    Between two stops of a cheapest plan, the driver either leaves the first
+    one with a full tank (the next is dearer) or reaches the second one empty
+    (the next is cheaper). Anything in between could shift fuel to the cheaper
+    of the two. So it is enough to know, for each station, the cheapest way to
+    leave it full and the cheapest way to reach it empty.
+
+    A state is (cost, stops), with stops a linked list: (earlier, station, miles bought).
+    """
+    cheapest = {}
+    for s in stations:  # of several stations at one mile only the cheapest matters
+        if s.mile not in cheapest or s.price < cheapest[s.mile].price:
+            cheapest[s.mile] = s
+    points = [Station(0, 0), *cheapest.values(), Station(distance, 0)]
+    miles = [p.mile for p in points]
+    full = [(0.0, None)] + [None] * (len(points) - 1)
+    empty = [(float("inf"), None)] * len(points)
+
+    first = 0
+    for j in range(1, len(points) - 1):
+        station, here, per_mile = points[j], miles[j], points[j].price / MPG
+        while here - miles[first] > RANGE_MILES:
+            first += 1
+
+        # Fill up here: after arriving empty, or on what is left of an earlier full tank.
+        cost, stops = empty[j]
+        best = (cost + stop_cost + RANGE_MILES * per_mile, stops, RANGE_MILES)
+        refills = []
+        for i in range(first, j):
+            used = here - miles[i]
+            refills.append((full[i][0] + stop_cost + used * per_mile, full[i][1], used))
+            if refills[-1][0] < best[0]:
+                best = refills[-1]
+        full[j] = (best[0], (best[1], station, best[2]))
+
+        # Or buy just enough to reach a later point empty. Coming from a full tank
+        # at i, that only takes a purchase if the point is over one tank from i.
+        cheapest_refill, i = (float("inf"), None, 0), first
+        for k in range(j + 1, len(points)):
+            ahead = miles[k] - here
+            if ahead > RANGE_MILES:
+                break
+            while i < j and miles[k] - miles[i] >= RANGE_MILES:
+                cheapest_refill = min(cheapest_refill, refills[i - first], key=lambda r: r[0])
+                i += 1
+            unused = RANGE_MILES - ahead  # the part of a fill-up that is not needed
+            from_refill = cheapest_refill[0] - unused * per_mile
+            from_empty = cost + stop_cost + ahead * per_mile
+            if min(from_refill, from_empty) < empty[k][0]:
+                if from_refill < from_empty:
+                    bought = (cheapest_refill[1], station, cheapest_refill[2] - unused)
+                    empty[k] = (from_refill, bought)
+                else:
+                    empty[k] = (from_empty, (stops, station, ahead))
+
+    chosen, stops = [], empty[-1][1]
+    while stops:
+        stops, station, bought = stops
+        if bought > 0:  # a tie can leave a stop that buys nothing
+            chosen.append(Stop(station, bought / MPG, bought / MPG * station.price))
+    return chosen[::-1]
+
+
+def _check_gaps(miles):
     previous = 0
-    for point in points:
-        if point.mile - previous > RANGE_MILES:
+    for mile in miles:
+        if mile - previous > RANGE_MILES:
             raise RouteGapError(
-                f"No fuel station between mile {previous:.0f} and mile {point.mile:.0f}: "
+                f"No fuel station between mile {previous:.0f} and mile {mile:.0f}: "
                 f"the gap is longer than the {RANGE_MILES}-mile range."
             )
-        previous = point.mile
+        previous = mile

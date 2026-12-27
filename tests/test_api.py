@@ -100,7 +100,7 @@ def test_repeat_is_served_from_cache(client, osrm, two_stations):
 
 def test_expired_trip_reuses_the_osrm_route(client, osrm, two_stations):
     client.get("/api/route/", CHICAGO_MIAMI)
-    cache.delete("trip:41.85003,-87.65005;25.77427,-80.19366")
+    cache.delete("trip:5:41.85003,-87.65005;25.77427,-80.19366")
     trip = client.get("/api/route/", CHICAGO_MIAMI).json()
     assert (trip["cached"], trip["meta"]["external_calls"]) == (False, 0)
     assert osrm.call_count == 1

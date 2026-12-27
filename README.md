@@ -68,7 +68,11 @@ gain after gzip) and caching OSRM routes on disk (25 to 60 ms per new trip).
 
 Assumes a 50 gallon tank, 10 mpg and a full tank at the start.
 
-- `cost_at_stops`: what is paid at the pumps. This is what the planner minimises.
+Each stop must save at least $5 (`FUEL_STOP_COST`) to be worth making. Without that the
+cheapest New York to Los Angeles plan has 16 stops, some for under 2 gallons. With it
+there are 6, for $7 more in fuel. The $5 only guides the choice and is never billed.
+
+- `cost_at_stops`: what is paid at the pumps.
 - `total_trip_cost`: the above plus the fuel used from the starting tank, valued at
   the price of the first station on the route.
 

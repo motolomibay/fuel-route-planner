@@ -1,5 +1,6 @@
 """Plan a trip: route, nearby stations, cheapest fuel stops."""
 
+from django.conf import settings
 from django.core.cache import cache, caches
 
 from .errors import BadLocation, Unroutable
@@ -17,7 +18,9 @@ ASSUMPTIONS = [
     "No reserve is kept, so the tank may reach empty at a stop.",
     "Stations are placed at their city, not their exact address.",
     "detour_miles is a straight-line round trip and is not included in the cost.",
-    "cost_at_stops is what is paid at the pumps, and is what gets minimised.",
+    f"A stop has to save ${settings.FUEL_STOP_COST:g} to be worth making. "
+    "This only guides the choice and is not in the costs.",
+    "cost_at_stops is what is paid at the pumps.",
     "total_trip_cost adds the fuel used from the starting tank, "
     "valued at the price of the first station on the route.",
 ]
@@ -31,7 +34,8 @@ def get_trip(start, finish, timer):
     if (start.lat, start.lon) == (finish.lat, finish.lon):
         raise BadLocation("Start and finish are the same place.")
     key = f"{start.lat:.5f},{start.lon:.5f};{finish.lat:.5f},{finish.lon:.5f}"
-    if trip := cache.get(f"trip:{key}"):
+    trip_key = f"trip:{settings.FUEL_STOP_COST:g}:{key}"
+    if trip := cache.get(trip_key):
         return trip, True, 0
 
     external_calls = 0
@@ -42,7 +46,7 @@ def get_trip(start, finish, timer):
             external_calls = 1
             caches["routes"].set(key, route, ROUTE_TTL)
     trip = _build_trip(route, timer)
-    cache.set(f"trip:{key}", trip, TRIP_TTL)
+    cache.set(trip_key, trip, TRIP_TTL)
     return trip, False, external_calls
 
 
@@ -68,7 +72,7 @@ def _cheapest_plan(route, timer):
         candidates = [Station(mile, float(s["price"]), s["id"]) for s, mile, _ in found]
         try:
             with timer("planner"):
-                plan = plan_fuel(float(route.miles[-1]), candidates)
+                plan = plan_fuel(float(route.miles[-1]), candidates, settings.FUEL_STOP_COST)
             return plan, nearby, search_miles
         except RouteGapError as error:
             gap = error
