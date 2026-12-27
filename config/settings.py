@@ -54,3 +54,4 @@ REST_FRAMEWORK = {
 }
 
 DATA_DIR = BASE_DIR / "data"
+OSRM_URL = os.environ.get("OSRM_URL", "https://router.project-osrm.org")
