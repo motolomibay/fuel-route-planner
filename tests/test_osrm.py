@@ -21,7 +21,7 @@ def test_miles_accumulate_along_the_route():
             }
         ],
     }
-    with patch("routing.osrm.requests.get", return_value=Mock(json=lambda: body)) as get:
+    with patch("routing.osrm.session.get", return_value=Mock(json=lambda: body)) as get:
         route = fetch_route(A, B)
     assert route.miles.tolist() == [0, 1, 3]
     assert route.hours == 1.5
@@ -38,5 +38,5 @@ def test_miles_accumulate_along_the_route():
     ],
 )
 def test_failures(osrm, error):
-    with patch("routing.osrm.requests.get", **osrm), pytest.raises(error):
+    with patch("routing.osrm.session.get", **osrm), pytest.raises(error):
         fetch_route(A, B)

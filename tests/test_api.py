@@ -22,7 +22,7 @@ def osrm():
             }
         ],
     }
-    with patch("routing.osrm.requests.get", return_value=Mock(json=lambda: body)) as get:
+    with patch("routing.osrm.session.get", return_value=Mock(json=lambda: body)) as get:
         yield get
 
 

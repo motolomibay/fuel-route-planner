@@ -10,7 +10,8 @@ from .errors import RoutingServiceError, Unroutable
 
 METERS_PER_MILE = 1609.344
 TIMEOUT_SECONDS = (3, 15)  # connect, read
-HEADERS = {"User-Agent": "fuel-route-api/1.0"}
+session = requests.Session()  # reused, so only the first call pays for the TLS handshake
+session.headers["User-Agent"] = "fuel-route-api/1.0"
 
 
 @dataclass(frozen=True)
@@ -27,7 +28,7 @@ def fetch_route(start, finish):
     )
     params = {"overview": "full", "geometries": "geojson", "annotations": "distance"}
     try:
-        response = requests.get(url, params=params, headers=HEADERS, timeout=TIMEOUT_SECONDS)
+        response = session.get(url, params=params, timeout=TIMEOUT_SECONDS)
         body = response.json()
     except requests.Timeout as error:
         raise RoutingServiceError("The routing service (OSRM) timed out. Try again.") from error
